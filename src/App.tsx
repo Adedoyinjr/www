@@ -1,13 +1,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { AutoSign } from '@/components/AutoSign';
 import { TelemetryBanner } from '@/components/TelemetryBanner';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { RouteFallback } from '@/components/RouteFallback';
-import { RouteErrorBoundary, LazyPage } from '@/components/RouteErrorBoundary';
+import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { HelpButton } from '@/components/HelpButton';
+import { RouteMeta } from '@/components/RouteMeta';
+import { AppRoutes } from '@/routes/router';
 import { useNotificationSW } from '@/hooks/useNotificationSW';
 import { useOfflineReconcile } from '@/hooks/useOfflineReconcile';
 import { useChain } from '@/context/ChainContext';
@@ -23,26 +25,8 @@ import { parseStellarQrPayload } from '@/utils/qr';
 import { useOfflineQueueStore } from '@/stores/offlineQueueStore';
 import { initNameWatchlistSync, cleanupNameWatchlistSync } from '@/store/nameWatchlistStore';
 
-// Code-split per route so the initial bundle only ships the app shell.
-// Each page (and the chain-specific wallet SDKs it pulls in — see
-// pages/Send.tsx and pages/Receive.tsx) loads on first navigation instead
-// of up front. RouteErrorBoundary + RouteFallback below handle the load.
-// Loaders stay as plain module-level functions (not lazy() itself) so
-// LazyPage can construct a fresh lazy component on retry; see
-// RouteErrorBoundary.tsx for why that distinction matters.
-const loadSend = () => import('@/pages/Send');
-const loadReceive = () => import('@/pages/Receive');
-const loadPrivacy = () => import('@/pages/Privacy');
-const loadVault = () => import('@/pages/Vault');
-const loadNotifications = () => import('@/pages/Notifications');
-const loadSchedule = () => import('@/pages/Schedule');
-const loadStellarSplit = () => import('@/pages/StellarSplit');
-const loadNames = () => import('@/pages/Names');
-const loadNameProfile = () => import('@/pages/NameProfile');
-const loadNamesAuctions = () => import('@/pages/NamesAuctions');
-const loadActivity = () => import('@/pages/Activity');
-const loadPortfolio = () => import('@/pages/Portfolio');
-const loadDebug = () => import('@/pages/Debug');
+// Route elements and lazy loaders live in src/routes/router.tsx and are
+// generated from the typed inventory in src/routes/manifest.ts.
 
 function SessionLock({ onUnlock }: { onUnlock: () => void }) {
   const [passphrase, setPassphrase] = useState('');
@@ -219,26 +203,10 @@ export function App() {
       <TelemetryBanner />
       <AutoSign />
       <main className="mx-auto w-full max-w-[720px] flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pb-24 sm:pt-10">
+        <RouteMeta />
         <RouteErrorBoundary>
           <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/send" element={<LazyPage loader={loadSend} />} />
-              <Route path="/receive" element={<LazyPage loader={loadReceive} />} />
-              <Route path="/privacy" element={<LazyPage loader={loadPrivacy} />} />
-              <Route path="/vault" element={<LazyPage loader={loadVault} />} />
-              <Route path="/notifications" element={<LazyPage loader={loadNotifications} />} />
-              <Route path="/schedule" element={<LazyPage loader={loadSchedule} />} />
-              <Route path="/stellar/split" element={<LazyPage loader={loadStellarSplit} />} />
-              <Route path="/pay" element={<LazyPage loader={loadSend} />} />
-              <Route path="/names" element={<LazyPage loader={loadNames} />} />
-              <Route path="/n/:name" element={<LazyPage loader={loadNameProfile} />} />
-              <Route path="/names/auctions" element={<LazyPage loader={loadNamesAuctions} />} />
-              <Route path="/activity" element={<LazyPage loader={loadActivity} />} />
-              <Route path="/history" element={<LazyPage loader={loadActivity} />} />
-              <Route path="/portfolio" element={<LazyPage loader={loadPortfolio} />} />
-              <Route path="/debug" element={<LazyPage loader={loadDebug} />} />
-              <Route path="*" element={<Navigate to="/send" replace />} />
-            </Routes>
+            <AppRoutes />
           </Suspense>
         </RouteErrorBoundary>
       </main>
