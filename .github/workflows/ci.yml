@@ -34,15 +34,6 @@ jobs:
 
       - run: pnpm build
 
-      # Fails when the initial load, the Stellar scanner worker, or any
-      # lazy-loaded route/chain chunk grows past its budget. See
-      # scripts/bundle-budget-gate.mjs for what each budget covers and why.
-      - run: pnpm build:budget-check
-
-      # Fails when a new critical (or more than the accepted number of high)
-      # production dependency finding appears. See docs/SECURITY_AUDIT.md.
-      - run: pnpm audit:gate
-
       # Smoke and axe selections are generated from the same inventory.
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
@@ -62,3 +53,14 @@ jobs:
           trap 'kill $PID' EXIT
           pnpm exec wait-on http://127.0.0.1:4173/send --timeout 60000
           pnpm check-links --base=http://127.0.0.1:4173
+
+      # Budget and dependency gates run after the route gates so route
+      # regressions are reported independently of the security baseline.
+      # Fails when the initial load, the Stellar scanner worker, or any
+      # lazy-loaded route/chain chunk grows past its budget. See
+      # scripts/bundle-budget-gate.mjs for what each budget covers and why.
+      - run: pnpm build:budget-check
+
+      # Fails when a new critical (or more than the accepted number of high)
+      # production dependency finding appears. See docs/SECURITY_AUDIT.md.
+      - run: pnpm audit:gate
