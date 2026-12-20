@@ -25,8 +25,37 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+
+      # Route inventory gate: every route needs an explicit policy, dynamic
+      # fixtures must be valid/invalid as declared, and smoke/a11y/Lighthouse/
+      # sitemap/robots consumers must derive from the manifest. Runs before
+      # build so stale committed sitemap/robots artifacts fail the gate.
+      - run: pnpm verify:routes
+
       - run: pnpm build
 
+      # Smoke and axe selections are generated from the same inventory.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Route inventory smoke
+        run: pnpm test:routes --project=chromium
+
+      - name: Route inventory accessibility
+        run: pnpm test:a11y:routes --project=chromium
+
+      # Rendered canonical/robots tags and internal links must match the
+      # inventory, and the generated sitemap/robots must be served correctly.
+      - name: Check links and metadata
+        run: |
+          pnpm preview --port 4173 > /tmp/preview.log 2>&1 &
+          PID=$!
+          trap 'kill $PID' EXIT
+          pnpm exec wait-on http://127.0.0.1:4173/send --timeout 60000
+          pnpm check-links --base=http://127.0.0.1:4173
+
+      # Budget and dependency gates run after the route gates so route
+      # regressions are reported independently of the security baseline.
       # Fails when the initial load, the Stellar scanner worker, or any
       # lazy-loaded route/chain chunk grows past its budget. See
       # scripts/bundle-budget-gate.mjs for what each budget covers and why.

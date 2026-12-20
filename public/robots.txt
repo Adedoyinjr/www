@@ -1,0 +1,11 @@
+User-agent: *
+
+Allow: /
+
+Disallow: /debug
+Disallow: /history
+Disallow: /notifications
+Disallow: /pay
+Disallow: /schedule
+
+Sitemap: https://demo.usewraith.xyz/sitemap.xml
