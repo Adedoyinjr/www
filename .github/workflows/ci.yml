@@ -25,6 +25,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+
+      # Route inventory gate: every route needs an explicit policy, dynamic
+      # fixtures must be valid/invalid as declared, canonicals/sitemap/robots
+      # must be coherent, and smoke/a11y/Lighthouse selections must derive from
+      # the manifest. Runs before build so stale generated artifacts fail loudly.
+      - run: pnpm verify:routes
+
       - run: pnpm build
 
       # Fails when the initial load, the Stellar scanner worker, or any
@@ -35,3 +42,23 @@ jobs:
       # Fails when a new critical (or more than the accepted number of high)
       # production dependency finding appears. See docs/SECURITY_AUDIT.md.
       - run: pnpm audit:gate
+
+      # Smoke and axe selections are generated from the same inventory.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Route inventory smoke
+        run: pnpm test:routes --project=chromium
+
+      - name: Route inventory accessibility
+        run: pnpm test:a11y:routes --project=chromium
+
+      # Rendered canonical/robots tags and internal links must match the
+      # inventory, and the generated sitemap/robots must be served correctly.
+      - name: Check links and metadata
+        run: |
+          pnpm preview --port 4173 > /tmp/preview.log 2>&1 &
+          PID=$!
+          trap 'kill $PID' EXIT
+          pnpm exec wait-on http://127.0.0.1:4173/send --timeout 60000
+          pnpm check-links --base=http://127.0.0.1:4173

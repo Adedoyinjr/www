@@ -34,9 +34,12 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Generate Lighthouse config from route inventory
+        run: pnpm lighthouse:config
+
       - name: Run Lighthouse CI
         id: lhci
-        run: npx lhci autorun --config=./lighthouserc.json --collect.url=http://localhost:4173 --collect.startServerCommand="pnpm preview" --collect.startServerReadyPattern="ready" --collect.startServerReadyTimeout=15000 || echo "LHCI_FAILED=true" >> $GITHUB_OUTPUT
+        run: npx lhci autorun --config=./lighthouserc.generated.json --collect.startServerCommand="pnpm preview" --collect.startServerReadyPattern="ready" --collect.startServerReadyTimeout=15000 || echo "LHCI_FAILED=true" >> $GITHUB_OUTPUT
 
       - name: Post Lighthouse Comment
         if: always()
