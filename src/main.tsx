@@ -20,6 +20,7 @@ import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
 import { clusterApiUrl } from '@solana/web3.js';
 import { ccc } from '@ckb-ccc/connector-react';
 import { ChainProvider } from '@/context/ChainContext';
+import { ActivityProvider } from '@/context/ActivityContext';
 import { StealthKeysProvider } from '@/context/StealthKeysContext';
 import { StellarWalletProvider } from '@/context/StellarWalletContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
@@ -101,7 +102,9 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <ThemeProvider>
         <Providers>
-          <App />
+          <ActivityProvider>
+            <App />
+          </ActivityProvider>
         </Providers>
       </ThemeProvider>
     </BrowserRouter>

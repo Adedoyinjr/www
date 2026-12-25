@@ -496,7 +496,6 @@ export function StellarSend() {
           parsedBalance = Number(assetBalance?.balance || 0);
         }
         if (!Number.isFinite(parsedBalance)) throw new Error(`Failed to read ${assetKey} balance`);
-
         setSourceBalance(parsedBalance);
       } catch (err) {
         setRetryStatus('');
@@ -882,7 +881,25 @@ export function StellarSend() {
     } finally {
       setIsPending(false);
     }
-  }, [address, recipient, amount, assetKey, memo, signTransaction, t, paramExp]);
+  }, [
+    address,
+    recipient,
+    amount,
+    assetKey,
+    memo,
+    signTransaction,
+    t,
+    paramExp,
+    metaAddress,
+    amountError,
+    sourceBalance,
+    isBalanceLoading,
+    isAwaitingBalance,
+    validationError,
+    canSubmit,
+    isExpired,
+    isNetworkMismatch,
+  ]);
 
   const reset = () => {
     const currentSubmission = submissionDraftRef.current;
@@ -1103,7 +1120,7 @@ export function StellarSend() {
 
           <button
             onClick={handleSend}
-            disabled={!recipient || !amount || isPending}
+            disabled={!canSubmit}
             className="h-12 w-full bg-primary font-heading text-[13px] font-semibold uppercase tracking-widest text-surface transition-colors hover:brightness-110 disabled:opacity-30"
           >
             {isPending ? t('common.confirmInWallet') : t('common.sendPrivately')}
@@ -1123,6 +1140,12 @@ export function StellarSend() {
               {isSuccess ? t('common.transferComplete') : t('common.pending')}
             </span>
           </div>
+
+          {error && (
+            <p role="alert" className="text-sm text-error">
+              {error}
+            </p>
+          )}
 
           <div className="flex flex-col gap-3">
             <div>

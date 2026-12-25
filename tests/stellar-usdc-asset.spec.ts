@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { encodeStealthMetaAddress } from '@wraith-protocol/sdk/chains/stellar';
 
-const USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NOATFQRAHX4JHPX';
+import { STELLAR_USDC } from '@/lib/stellar/assets';
+
+const USDC_ISSUER = STELLAR_USDC.issuer;
 
 async function injectFreighterMock(page: Page) {
   return page.addInitScript(() => {

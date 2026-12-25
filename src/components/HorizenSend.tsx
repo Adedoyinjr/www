@@ -18,7 +18,7 @@ export function HorizenSend() {
   const [error, setError] = useState('');
   const [stealthResult, setStealthResult] = useState<BuildSendStealthResult | null>(null);
 
-  const { sendTransaction, data: txHash, isPending } = useSendTransaction();
+  const { sendTransaction, data: txHash, isPending, error: sendError } = useSendTransaction();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 
   const isMetaAddress = recipient.startsWith('st:eth:');
@@ -228,6 +228,7 @@ export function HorizenSend() {
 
       {stealthResult && (
         <div className="flex flex-col gap-5 border border-outline-variant bg-surface-container p-5 sm:p-6">
+          {sendError && <p className="text-sm text-error">{sendError.message}</p>}
           <div className="flex items-center gap-2">
             {isSuccess ? (
               <span className="inline-block h-1.5 w-1.5 bg-tertiary"></span>

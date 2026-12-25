@@ -2,7 +2,7 @@ import { Asset } from '@stellar/stellar-sdk';
 
 export const STELLAR_USDC = {
   code: 'USDC',
-  issuer: 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NOATFQRAHX4JHPX',
+  issuer: 'GBV4VWQ75ETDNROH3AH5Z5U6MHYANMLFP65HLDQYIRK64KYW6MIOOWLF',
 } as const;
 
 export const STELLAR_ASSETS = [

@@ -1,5 +1,6 @@
 import { defineChain } from 'viem';
 import { getDefaultConfig } from '@rainbow-me/rainbowkit';
+import { injectedWallet } from '@rainbow-me/rainbowkit/wallets';
 import { http } from 'wagmi';
 import { getStellarNetworkConfig } from '@/lib/stellar/deployments';
 
@@ -26,6 +27,7 @@ export const wagmiConfig = getDefaultConfig({
   transports: {
     [horizenTestnet.id]: http(),
   },
+  wallets: [{ groupName: 'Installed', wallets: [injectedWallet] }],
 });
 
 // The selected network and its endpoints come from
@@ -44,6 +46,19 @@ export const STELLAR_NETWORK = {
 // The stealth-vault contract has no fixed testnet deployment yet — operators
 // configure it per environment once it ships (see wraith-protocol/contracts#48).
 export const STELLAR_VAULT_CONTRACT_ID = import.meta.env.VITE_STELLAR_VAULT_CONTRACT_ID || '';
+
+/** Resolve the vault contract id, honoring the runtime e2e/extension override. */
+export function getStellarVaultContractId(): string {
+  if (typeof window !== 'undefined') {
+    const runtimeId = (
+      window as unknown as {
+        __WRAITH_CONFIG__?: { stellarVaultContractId?: string };
+      }
+    ).__WRAITH_CONFIG__?.stellarVaultContractId;
+    if (runtimeId) return runtimeId;
+  }
+  return STELLAR_VAULT_CONTRACT_ID;
+}
 
 export const SOLANA_NETWORK = {
   name: 'Solana Devnet',

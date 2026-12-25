@@ -1,7 +1,7 @@
 import {
   Component,
   lazy,
-  useMemo,
+  useState,
   type ComponentType,
   type ErrorInfo,
   type ReactNode,
@@ -28,7 +28,14 @@ export type PageLoader = () => Promise<{ default: ComponentType }>;
  * gets a fresh lazy component, and therefore a fresh import() attempt.
  */
 export function LazyPage({ loader }: { loader: PageLoader }) {
-  const Page = useMemo(() => lazy(loader), [loader]);
+  // React.lazy must be created once per component instance and stored, not
+  // recreated on every render. Creating it in useMemo during render can leave
+  // the route suspended on the first lazy promise (the chunk request finishes,
+  // but React never attaches the resolved result), so the route stays on the
+  // loading fallback indefinitely. The useState initializer gives each mount a
+  // fresh lazy component, which also means RouteErrorBoundary's retry remount
+  // gets a new loader attempt instead of replaying a cached rejection.
+  const [Page] = useState(() => lazy(loader));
   return <Page />;
 }
 
