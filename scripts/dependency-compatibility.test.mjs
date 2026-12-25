@@ -3,7 +3,7 @@
 // replaced with path-scoped overrides because they forced consumers onto a
 // version outside the major range they declare:
 //
-//   - `@stellar/stellar-sdk` declares `toml: ^3` but needs a patched major 4.
+//   - `@stellar/stellar-sdk` declares `toml: ^3` but needs a patched major 5.
 //   - `metro` declares `image-size: ^1` but needs a patched major 2.
 //
 // These tests exercise the exact code path each consumer relies on with the
@@ -91,8 +91,18 @@ describe('ws override compatibility', () => {
     for (const [label, requireFn] of consumers) {
       const version = installedVersion(requireFn, 'ws');
       expect(version, `${label} resolved ws ${version}`).toMatch(/^7\./);
-      expect(versionAtLeast(version, '7.5.11'), `${label} resolved ws ${version}`).toBe(true);
+      expect(versionAtLeast(version, '7.5.14'), `${label} resolved ws ${version}`).toBe(true);
       expect(typeof requireFn('ws'), `${label} require('ws') shape`).toBe('function');
+    }
+
+    const wsEightConsumers = [
+      ['viem', createRequire(requireFrom('viem').resolve('ws'))],
+      ['@ckb-ccc/ccc', createRequire(requireFrom('@ckb-ccc/ccc').resolve('ws'))],
+    ];
+
+    for (const [label, requireFn] of wsEightConsumers) {
+      const version = installedVersion(requireFn, 'ws');
+      expect(version, `${label} resolved ws ${version}`).toMatch(/^8\.23\./);
     }
   });
 });
@@ -121,8 +131,8 @@ describe('toml override compatibility', () => {
   it('keeps stellar-sdk on a patched toml that preserves its parse contract', () => {
     const sdk = requireFrom('@stellar/stellar-sdk');
     const version = installedVersion(sdk, 'toml');
-    expect(version).toMatch(/^4\./);
-    expect(versionAtLeast(version, '4.2.0')).toBe(true);
+    expect(version).toMatch(/^5\./);
+    expect(versionAtLeast(version, '5.0.1')).toBe(true);
 
     const toml = sdk('toml');
     // StellarToml.Resolver runs `toml.parse(response.data)` and returns the
@@ -136,5 +146,73 @@ describe('toml override compatibility', () => {
 
     // Malformed documents must still throw so the Resolver can reject them.
     expect(() => toml.parse('not = valid = toml')).toThrow();
+  });
+});
+
+describe('major override compatibility', () => {
+  const web3 = requireFrom('@solana/web3.js');
+  const jayson = createRequire(web3.resolve('jayson'));
+  const rpcWebSockets = createRequire(web3.resolve('rpc-websockets'));
+  const wagmi = requireFrom('wagmi');
+  const reactRouterDom = requireFrom('react-router-dom');
+  const { reactNative } = resolveReactNativeTooling();
+
+  it('keeps uuid consumers on patched 11.x releases', () => {
+    for (const [label, requireFn] of [
+      ['jayson', jayson],
+      ['rpc-websockets', rpcWebSockets],
+    ]) {
+      const version = installedVersion(requireFn, 'uuid');
+      expect(version, `${label} resolved uuid ${version}`).toMatch(/^11\./);
+      const uuid = requireFn('uuid');
+      expect(typeof uuid.v4, `${label} uuid.v4`).toBe('function');
+      expect(typeof uuid.v5, `${label} uuid.v5`).toBe('function');
+    }
+  });
+
+  it('keeps stream-json consumers on patched 3.7+ releases', () => {
+    const version = installedVersion(jayson, 'stream-json');
+    expect(version).toMatch(/^3\.7\./);
+    expect(typeof jayson('stream-json').parser).toBe('function');
+  });
+
+  it('keeps css-what consumers on patched 8.x releases', () => {
+    const rainbowKit = requireFrom('@rainbow-me/rainbowkit');
+    const vanillaExtract = createRequire(rainbowKit.resolve('@vanilla-extract/css'));
+    const version = installedVersion(vanillaExtract, 'css-what');
+    expect(version).toMatch(/^8\./);
+
+    const cssWhat = vanillaExtract('css-what');
+    expect(typeof cssWhat.parse).toBe('function');
+    expect(typeof cssWhat.stringify).toBe('function');
+  });
+
+  it('keeps i18next on a patched 26.x release', () => {
+    const i18next = requireFrom('i18next');
+    expect(installedVersion(i18next, 'i18next')).toMatch(/^26\./);
+    expect(i18next('i18next').createInstance()).toBeDefined();
+  });
+
+  it('keeps zod consumers on patched 4.6.6+ releases', () => {
+    expect(installedVersion(wagmi, 'zod')).toMatch(/^4\.6\.6/);
+    expect(typeof wagmi('zod').object).toBe('function');
+  });
+
+  it('keeps semver consumers on patched releases', () => {
+    expect(installedVersion(reactNative, 'semver')).toMatch(/^7\.8\.6/);
+
+    const freighter = requireFrom('@stellar/freighter-api');
+    expect(installedVersion(freighter, 'semver')).toMatch(/^7\.8\.6/);
+
+    const babelCore = createRequire(reactNative.resolve('@babel/core'));
+    expect(installedVersion(babelCore, 'semver')).toMatch(/^6\.3\.2/);
+  });
+
+  it('keeps cross-spawn on patched 7.1.1+ releases', () => {
+    expect(installedVersion(reactNative, 'cross-spawn')).toMatch(/^7\.1\.1/);
+  });
+
+  it('keeps react-router on patched 7.18.5+ releases', () => {
+    expect(installedVersion(reactRouterDom, 'react-router')).toMatch(/^7\.18\.5/);
   });
 });

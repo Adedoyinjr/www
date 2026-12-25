@@ -22,7 +22,9 @@ import { pathToFileURL } from 'node:url';
 // accepted, only upgraded or removed.
 export const MAX_CRITICAL = 0;
 // High findings that currently have no patched release (see the doc).
-export const MAX_HIGH = 1;
+// The current tree has zero highs; the baseline is intentionally zero so a
+// new high cannot slip through without an owner/expiry exception.
+export const MAX_HIGH = 0;
 // ---------------------------------------------------------------------------
 
 const SEVERITIES = ['critical', 'high', 'moderate', 'low', 'info'];
