@@ -18,18 +18,25 @@ must be re-checked. CI enforces the baseline described here.
 
 ## Result
 
-`pnpm audit --prod` before and after this remediation:
+`pnpm audit --prod` on the tree before and after this change:
 
 | Severity  | Before | After |
 | --------- | -----: | ----: |
 | Critical  |      1 |     0 |
-| High      |     53 |     1 |
-| Moderate  |     86 |     8 |
-| Low       |      7 |     2 |
-| **Total** |    147 |    11 |
+| High      |     20 |     0 |
+| Moderate  |     19 |     0 |
+| Low       |      4 |     1 |
+| **Total** |     44 |     1 |
 
-The single remaining high finding (`braces`) has no patched release upstream and
-is documented below. The critical (`shell-quote`) was removed by an override.
+The single remaining finding is `elliptic` (low). Upstream lists no patched
+release (`patched_versions` is `<0.0.0`), so it is documented in
+[Accepted findings](#accepted-findings) with an owner and an expiry.
+
+The earlier remediation in #225 left one accepted high (`braces`) and a small
+set of moderates/lows. That baseline is superseded by this change: the current
+lockfile no longer contains the `braces` path, and new advisories published
+against the pinned transitives are what the overrides below remediate. The
+override table is the current authority.
 
 ## How to run the audit
 
@@ -70,67 +77,91 @@ version with `pnpm.overrides` (see `package.json`). Except where noted, every
 override stays within a range the consumer already declares, so runtime
 behaviour is preserved:
 
-| Override (package selector)                   | Forced to | Reported advisory                                    |
-| --------------------------------------------- | --------- | ---------------------------------------------------- |
-| `axios`                                       | `1.20.0`  | Multiple GHSA advisories on the 1.x line.            |
-| `form-data`                                   | `4.0.6`   | GHSA-hmw2-7cc7-3qxx.                                 |
-| `hono`                                        | `4.13.13` | Multiple GHSA advisories on the 4.x line.            |
-| `socket.io-parser`                            | `4.2.7`   | GHSA-2m8v-j782-fhvr.                                 |
-| `browserslist`                                | `4.29.3`  | GHSA-c83g-rgw3-j3cx, GHSA-73wf-gq98-2v4g.            |
-| `metro>image-size`                            | `2.0.4`   | GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr.            |
-| `shell-quote`                                 | `1.12.0`  | GHSA-pqg4-j6r4-53mv (critical), GHSA-395f-4hp3-45gv. |
-| `@stellar/stellar-sdk>toml`                   | `4.2.0`   | GHSA-82x6-q7mm-w9cf, GHSA-v5mp-jgw5-2x6j.            |
-| `engine.io-client>ws`, `ethers>ws`, `viem>ws` | `8.22.0`  | GHSA-96hv-2xvq-fx4p, GHSA-58qx-3vcg-4xpx.            |
+| Override (package selector)                   | Forced to | Reported advisories                                               |
+| --------------------------------------------- | --------- | ----------------------------------------------------------------- |
+| `axios`                                       | `1.22.0`  | GHSA-6746-99mh-37fc, GHSA-26pv-57r2-4g6r                          |
+| `browserslist`                                | `4.29.3`  | GHSA-c83g-rgw3-j3cx, GHSA-73wf-gq98-2v4g                          |
+| `cross-spawn`                                 | `7.1.1`   | GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f     |
+| `css-what`                                    | `8.1.0`   | GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff     |
+| `decode-uri-component`                        | `0.5.1`   | GHSA-qr28-fpjm-wq7f, GHSA-vcc3-ghjq-m6fr                          |
+| `es-toolkit`                                  | `1.53.1`  | GHSA-mc5p-3gj7-h877                                               |
+| `form-data`                                   | `4.0.6`   | GHSA-hmw2-7cc7-3qxx                                               |
+| `follow-redirects`                            | `1.16.2`  | GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c, GHSA-mrwp-f3q8-3g9p     |
+| `hono`                                        | `4.13.26` | GHSA-3gg2-335m-rxc6, GHSA-fchq-xxfc-3c5m, GHSA-4m76-xfj5-7975,    |
+|                                               |           | GHSA-h7mg-cq63-vhpq, GHSA-46wx-v44x-9hh2, GHSA-4h7h-rv7c-7m2v     |
+| `i18next`                                     | `26.3.4`  | GHSA-6jcc-5g8w-32mx                                               |
+| `metro>image-size`                            | `2.0.4`   | GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr                          |
+| `shell-quote`                                 | `1.12.0`  | GHSA-pqg4-j6r4-53mv (critical), GHSA-395f-4hp3-45gv               |
+| `socket.io-parser`                            | `4.2.7`   | GHSA-2m8v-j782-fhvr                                               |
+| `stream-json`                                 | `3.7.0`   | GHSA-jj87-hc4r-jwfw and the previously reported stream-json GHSAs |
+| `@stellar/freighter-api>semver`               | `7.8.6`   | GHSA-rfgr-cjwv-66j6                                               |
+| `@stellar/stellar-sdk>toml`                   | `5.0.1`   | GHSA-4qx8-w7c3-pj3p, GHSA-9j65-hcg3-gc64, GHSA-9qmh-m7c6-f92p,    |
+|                                               |           | GHSA-h895-cgqg-jf52                                               |
+| `uuid`                                        | `11.1.1`  | GHSA-w5hq-g745-h8pq                                               |
+| `ws`                                          | `8.23.0`  | GHSA-37g9-w4hg-h9qr                                               |
+| `react-native>ws`, `jayson>ws`, `metro>ws`    | `7.5.14`  | GHSA-37g9-w4hg-h9qr                                               |
+| `engine.io-client>ws`, `ethers>ws`, `viem>ws` | `8.23.0`  | GHSA-37g9-w4hg-h9qr                                               |
+| `react-router`                                | `7.18.5`  | GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj                          |
+| `terser`                                      | `5.51.3`  | GHSA-6jpm-p5cq-9q44                                               |
+| `valibot`                                     | `1.4.2`   | GHSA-5qjj-4xww-7phc                                               |
+| `zod`                                         | `4.6.6`   | GHSA-mrhx-c7xc-m3w5                                               |
+| `@babel/core`                                 | `7.29.6`  | GHSA-4x5r-pxfx-6jf8                                               |
+| `@babel/core>semver`                          | `6.3.2`   | GHSA-rfgr-cjwv-66j6                                               |
+| `react-native>semver`                         | `7.8.6`   | GHSA-rfgr-cjwv-66j6                                               |
 
-Overrides that cross a declared major range are scoped to the single path that
-needs them with pnpm's `parent>child` syntax, so they cannot silently change a
-different consumer:
+Overrides that cross a declared major range are scoped to the path that needs
+them (or forced globally where the advisory affects every installed major), so
+they cannot silently change an unrelated consumer. The major-crossing overrides
+are:
 
 - **`ws` stays on the major each consumer declares.** The `^7` consumers
   (`jayson`, `metro`, `react-native`, `@react-native/dev-middleware`,
   `react-devtools-core`, `@walletconnect/jsonrpc-ws-connection`) resolve to the
-  patched `7.5.13` from their own range. Only the exact/tilde-pinned `ws` 8
-  consumers (`engine.io-client`, `ethers`, `viem`) are bumped, within major 8.
-- **`image-size` and `toml` have no patched release inside the major the
-  consumer declares** (`image-size` 1.x, `toml` 3.x), so those two overrides do
-  cross a major. They are scoped to `metro` and `@stellar/stellar-sdk`
-  respectively, and `scripts/dependency-compatibility.test.mjs` exercises each
-  affected path so the bump cannot regress silently.
+  patched `7.5.14`; the `ws` 8 consumers resolve `8.23.0`.
+- **`toml` 5, `zod` 4, `uuid` 11, `stream-json` 3.7, `css-what` 8 and
+  `i18next` 26 have no patched release inside the major their consumers
+  declare.** They are forced with `pnpm.overrides` (`@stellar/stellar-sdk>toml`,
+  global `zod`/`uuid`/`stream-json`/`css-what`, and direct `i18next`). The
+  compatibility test asserts the consumers still load their APIs: jayson and
+  rpc-websockets keep working `uuid`/`stream-json` exports,
+  `@vanilla-extract/css` keeps `css-what`'s `parse`/`stringify`, i18next still
+  creates an instance, wagmi still gets `zod.object`, and the React
+  Native/Metro toolchain still resolves `cross-spawn` 7.1.1, `semver` 7.8.6
+  (and `@babel/core`'s `semver` 6.3.2), and `react-router` 7.18.5.
+- **`@babel/core` and `hono` stay within majors 7/4** at their patched patch
+  versions; `semver` stays on the major each consumer declares (7.8.6 for the
+  `^7` consumers, 6.3.2 for `@babel/core`).
 
 The `toml` override is safe because `@stellar/stellar-sdk` only uses `toml`
 inside `StellarToml.Resolver`, which the demo never calls (`@stellar/stellar-sdk`
 is used for `rpc`, `xdr`, `Address` and transaction building only). The
-compatibility test asserts that the installed `toml` still parses a valid
+compatibility test asserts that the installed `toml` 5 still parses a valid
 `stellar.toml` and still throws on malformed input. Likewise,
 `scripts/dependency-compatibility.test.mjs` sizes a real PNG through the
-`image-size` version `metro` resolves, and confirms the `ws` 7 consumers still
-receive a constructable `ws` 7 module.
+`image-size` version `metro` resolves, confirms the `ws` 7 consumers still
+receive a constructable `ws` 7 module and the `ws` 8 consumers receive 8.23.0,
+and exercises the `uuid`, `stream-json`, `css-what`, `i18next`, `zod`, `semver`,
+`cross-spawn` and `react-router` versions above.
 
 ## Accepted findings
 
-Everything below is transitive, has no patched release inside the range the
-consumer declares, and would require a breaking major bump of a package we do
-not control. All are accepted with an owner and an expiry; re-check on or before
-the expiry.
+Everything below is transitive, has no patched release, and would require an
+upstream release that does not exist. It is accepted with an owner and an
+expiry; re-check on or before the expiry.
 
-| Package                | Severity | Advisory                                                      | Dependency path                                                                                                   | Owner                          | Expiry     |
-| ---------------------- | -------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------ | ---------- |
-| `braces`               | high     | GHSA-vfj7-8cjw-p6xm                                           | `@solana/wallet-adapter-react` → `@solana-mobile/wallet-adapter-mobile` → `react-native` → `metro` → `micromatch` | `@wraith-protocol/maintainers` | 2027-01-15 |
-| `uuid`                 | moderate | GHSA-w5hq-g745-h8pq                                           | `@solana/web3.js` → `jayson`/`rpc-websockets`; `wagmi` → `@metamask/utils`                                        | `@wraith-protocol/maintainers` | 2027-01-15 |
-| `valibot`              | moderate | GHSA-5qjj-4xww-7phc                                           | `@ckb-ccc/connector-react` → `@ckb-ccc/connector` → `@ckb-ccc/ccc` → `@ckb-ccc/xverse`                            | `@wraith-protocol/maintainers` | 2027-01-15 |
-| `decode-uri-component` | moderate | GHSA-vcc3-ghjq-m6fr                                           | `wagmi` → `@walletconnect/ethereum-provider` → `@reown/appkit` → `query-string`                                   | `@wraith-protocol/maintainers` | 2027-01-15 |
-| `stream-json`          | moderate | GHSA-528h-pc64-c93x, GHSA-hqr4-qq8f-hg3x, GHSA-mjw6-4jj6-33hc | `@solana/web3.js` → `jayson` → `stream-json`                                                                      | `@wraith-protocol/maintainers` | 2027-01-15 |
-| `elliptic`             | low      | GHSA-848j-6mx2-7j84                                           | `@ckb-ccc/ccc` → `@ckb-ccc/eip6963` → `@joyid/ckb` → `@nervosnetwork/ckb-sdk-utils`                               | `@wraith-protocol/maintainers` | 2027-01-15 |
-| `@babel/core`          | low      | GHSA-4x5r-pxfx-6jf8                                           | `@solana/wallet-adapter-react` → `react-native` → `@react-native/codegen`                                         | `@wraith-protocol/maintainers` | 2027-01-15 |
+| Package    | Severity | Advisory            | Dependency path                                                                                       | Owner                          | Expiry     |
+| ---------- | -------- | ------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------ | ---------- |
+| `elliptic` | low      | GHSA-848j-6mx2-7j84 | `@ckb-ccc/ccc` → `@ckb-ccc/eip6963` → `@ckb-ccc/core` → `@joyid/ckb` → `@nervosnetwork/ckb-sdk-utils` | `@wraith-protocol/maintainers` | 2027-01-15 |
 
 Notes:
 
-- `braces` is reached only through the React Native/Metro tooling pulled in by
-  the Solana Mobile wallet adapter; it is build-time code and is not part of the
-  browser bundle shipped by `vite build`.
-- `braces` is currently unfixable: the latest published release (`3.0.3`) is the
-  affected version. This entry should be removed as soon as a patched release is
-  published.
+- `elliptic` is used by the CKB wallet adapter's signer utilities. It is a
+  low-severity cryptographic implementation issue; there is no upstream patched
+  release. This entry should be removed as soon as one is published.
+- The previously accepted `braces`, `uuid`, `valibot`,
+  `decode-uri-component`, `stream-json` and `@babel/core` findings are no
+  longer present; the overrides above remediated them. This table should be
+  empty except for entries like the one above.
 
 ## CI gate
 
@@ -139,7 +170,11 @@ to `main`/`develop`. The gate lives in `scripts/audit-gate.mjs` and enforces the
 baseline:
 
 - **critical ≤ 0** — a new critical finding always fails CI.
-- **high ≤ 1** — the single accepted `braces` finding above.
+- **high ≤ 0** — the tree has no high findings; a new high fails CI unless an
+  exception with owner + expiry is added to the table above.
+
+Moderate and low findings do not fail the gate, but they are tracked in
+[Accepted findings](#accepted-findings) and reviewed on the cadence below.
 
 Raising either baseline requires a matching entry (owner + expiry) in the table
 above.

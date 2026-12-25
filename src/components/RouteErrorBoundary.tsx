@@ -1,9 +1,9 @@
 import {
   Component,
   lazy,
-  useMemo,
   type ComponentType,
   type ErrorInfo,
+  type LazyExoticComponent,
   type ReactNode,
 } from 'react';
 
@@ -17,18 +17,34 @@ interface RouteErrorBoundaryState {
 
 export type PageLoader = () => Promise<{ default: ComponentType }>;
 
+type LazyPageComponent = LazyExoticComponent<ComponentType>;
+
 /**
- * Renders a lazy-loaded page. The lazy() component is built here, inside
- * render, rather than once at module scope (as App.tsx's routes used to do):
- * React.lazy calls its loader once per component instance and replays a
- * cached rejection on every later render of that same instance, so a
- * module-level lazy() can never actually be retried after a chunk load
- * fails. Keeping it in useMemo instead ties its lifetime to this instance,
- * so RouteErrorBoundary's retry (which remounts its children, see below)
- * gets a fresh lazy component, and therefore a fresh import() attempt.
+ * Lazily created page components are cached by loader. React.lazy calls its
+ * loader per component instance and replays a cached rejection on every later
+ * render of that instance; keeping one stable lazy component per loader means a
+ * re-render (or a remount of the surrounding route element) cannot recreate the
+ * lazy component, re-suspend, and re-run the import in a loop. The cache is
+ * cleared when the route error boundary retries so a failed chunk can be
+ * requested again.
+ */
+const lazyPageCache = new Map<PageLoader, LazyPageComponent>();
+
+function getLazyPage(loader: PageLoader): LazyPageComponent {
+  const cached = lazyPageCache.get(loader);
+  if (cached) return cached;
+  const Page = lazy(loader);
+  lazyPageCache.set(loader, Page);
+  return Page;
+}
+
+/**
+ * Renders a lazy-loaded page. The lazy component is stable for the lifetime of
+ * the app (per loader) rather than created inside render; see the cache note
+ * above. RouteErrorBoundary's retry clears the cache before remounting.
  */
 export function LazyPage({ loader }: { loader: PageLoader }) {
-  const Page = useMemo(() => lazy(loader), [loader]);
+  const Page = getLazyPage(loader);
   return <Page />;
 }
 
@@ -61,6 +77,7 @@ export class RouteErrorBoundary extends Component<
   }
 
   private retry = () => {
+    lazyPageCache.clear();
     this.setState({ error: null });
   };
 

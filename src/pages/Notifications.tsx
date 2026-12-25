@@ -203,10 +203,14 @@ export default function Notifications() {
         {/* date range + unread filter */}
         <div className="flex flex-wrap items-end gap-4">
           <div className="flex flex-col gap-1">
-            <label className="font-mono text-[10px] uppercase tracking-widest text-outline">
+            <label
+              htmlFor="notifications-since"
+              className="font-mono text-[10px] uppercase tracking-widest text-outline"
+            >
               From
             </label>
             <input
+              id="notifications-since"
               type="date"
               value={sinceDate}
               max={untilDate || today}
@@ -215,10 +219,14 @@ export default function Notifications() {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="font-mono text-[10px] uppercase tracking-widest text-outline">
+            <label
+              htmlFor="notifications-until"
+              className="font-mono text-[10px] uppercase tracking-widest text-outline"
+            >
               To
             </label>
             <input
+              id="notifications-until"
               type="date"
               value={untilDate}
               min={sinceDate || undefined}

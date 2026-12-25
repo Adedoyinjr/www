@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/urlset/0.9">
+  <url><loc>https://demo.usewraith.xyz/send</loc></url>
+  <url><loc>https://demo.usewraith.xyz/receive</loc></url>
+  <url><loc>https://demo.usewraith.xyz/privacy</loc></url>
+  <url><loc>https://demo.usewraith.xyz/vault</loc></url>
+  <url><loc>https://demo.usewraith.xyz/stellar/split</loc></url>
+  <url><loc>https://demo.usewraith.xyz/names</loc></url>
+  <url><loc>https://demo.usewraith.xyz/names/auctions</loc></url>
+  <url><loc>https://demo.usewraith.xyz/activity</loc></url>
+  <url><loc>https://demo.usewraith.xyz/portfolio</loc></url>
+</urlset>

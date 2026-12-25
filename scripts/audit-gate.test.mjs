@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AuditGateError,
+  MAX_HIGH,
   findRegressions,
   main,
   parseAuditStdout,
@@ -72,6 +73,13 @@ describe('parseAuditStdout', () => {
 });
 
 describe('findRegressions', () => {
+  it('defaults to zero accepted highs', () => {
+    expect(MAX_HIGH).toBe(0);
+    expect(findRegressions({ ...OK_COUNTS, high: 1 })).toEqual([
+      'high findings 1 exceed the allowed 0',
+    ]);
+  });
+
   it('accepts a report within the baseline', () => {
     expect(findRegressions(OK_COUNTS, { critical: 0, high: 1 })).toEqual([]);
   });
