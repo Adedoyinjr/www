@@ -35,3 +35,48 @@ jobs:
       # Fails when a new critical (or more than the accepted number of high)
       # production dependency finding appears. See docs/SECURITY_AUDIT.md.
       - run: pnpm audit:gate
+
+  wallet-matrix-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: wallet-matrix-e2e-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable corepack (installs pnpm from packageManager field)
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.28.2 --activate
+          pnpm --version
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      # Deterministic wallet/provider/RPC mocks only: no real wallets, secrets,
+      # or public RPC endpoints are used by the matrix.
+      - name: Run wallet/transaction matrix (Chromium, Firefox, WebKit)
+        run: |
+          pnpm exec playwright test e2e/wallet-matrix \
+            --project=wallet-matrix-chromium \
+            --project=wallet-matrix-firefox \
+            --project=wallet-matrix-webkit
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wallet-matrix-results-${{ github.run_id }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
