@@ -1,4 +1,3 @@
-// @ts-nocheck  (temporary: wave-6 merges left stale symbol names; unblocks CI)
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -22,6 +21,7 @@ import type { Announcement, MatchedAnnouncement } from '@wraith-protocol/sdk/cha
 import { useTranslation } from 'react-i18next';
 import { useScanStrategy } from '@/context/ScanStrategyContext';
 import { StellarReceiveView } from '@/components/StellarReceiveView';
+import { StellarMatchCard } from './StellarMatchCard';
 import { QRCodeModal } from '@/components/QRCodeModal';
 import { useStealthKeys } from '@/context/StealthKeysContext';
 import { useStellarWallet } from '@/context/StellarWalletContext';
@@ -38,6 +38,7 @@ import { useActivityStore } from '@/stores/activityStore';
 import type { ImportResult } from '@/lib/stealthLabels';
 import { KeyVault } from '@/vault';
 import { STELLAR_ASSETS, getAssetByKey, parseAssetBalances } from '@/lib/stellar/assets';
+import type { StellarAssetKey } from '@/lib/stellar/assets';
 import { useStellarNotifications } from '@/hooks/useStellarNotifications';
 import { NetworkMismatchModal } from '@/components/NetworkMismatchModal';
 import { useStealthLabels } from '@/hooks/useStealthLabels';
@@ -74,6 +75,8 @@ function StellarMatchCardContainer({
   onTagClick,
   showPrivacyWarning,
   onDismissPrivacyWarning,
+  isSelected,
+  onToggleSelect,
 }: {
   match: MatchedAnnouncement;
   onWithdrawn: () => void;
@@ -135,10 +138,16 @@ function StellarMatchCardContainer({
   useEffect(() => {
     const bal = balances['XLM'];
     if (!bal) return;
-    onBalanceFetched(match.stealthAddress, bal);
-  }, [balances, match.stealthAddress, onBalanceFetched]);
+    upsert({
+      address: match.stealthAddress,
+      chain: 'stellar',
+      balance: bal,
+      scannedAt: Date.now(),
+    });
+  }, [balances, match.stealthAddress, upsert]);
 
   const hasAnyBalance = Object.values(balances).some((b) => parseFloat(b) > 0);
+  const balance = balances[withdrawAssetKey] || '0';
   const withdrawAssetInfo = getAssetByKey(withdrawAssetKey);
   const withdrawBalance = parseFloat(balances[withdrawAssetKey] || '0');
 
@@ -464,7 +473,7 @@ function StellarMatchCardContainer({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {loadingBal ? (
+            {balanceState === 'loading' ? (
               <span className="font-mono text-xs text-outline">...</span>
             ) : balance && parseFloat(balance) > 0 ? (
               <>
@@ -735,7 +744,9 @@ export function StellarReceive() {
         const networkPassphrase = STELLAR_NETWORK.networkPassphrase;
 
         const onRetry = (attempt: number) => setRetryStatus(`Retrying (${attempt}/3)…`);
-        const accountResponse = await withRetry(() => soroban.getAccount(address), { onRetry });
+        const accountResponse = (await withRetry(() => soroban.getAccount(address), {
+          onRetry,
+        })) as unknown as { accountId: () => string; sequenceNumber: () => string };
         setRetryStatus('');
         const sourceAccount = new Account(
           accountResponse.accountId(),

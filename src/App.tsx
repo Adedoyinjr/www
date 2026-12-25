@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { AutoSign } from '@/components/AutoSign';
@@ -6,7 +6,7 @@ import { TelemetryBanner } from '@/components/TelemetryBanner';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { RouteFallback } from '@/components/RouteFallback';
-import { RouteErrorBoundary, LazyPage } from '@/components/RouteErrorBoundary';
+import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { HelpButton } from '@/components/HelpButton';
 import { useNotificationSW } from '@/hooks/useNotificationSW';
 import { useOfflineReconcile } from '@/hooks/useOfflineReconcile';
@@ -27,9 +27,10 @@ import { initNameWatchlistSync, cleanupNameWatchlistSync } from '@/store/nameWat
 // Each page (and the chain-specific wallet SDKs it pulls in — see
 // pages/Send.tsx and pages/Receive.tsx) loads on first navigation instead
 // of up front. RouteErrorBoundary + RouteFallback below handle the load.
-// Loaders stay as plain module-level functions (not lazy() itself) so
-// LazyPage can construct a fresh lazy component on retry; see
-// RouteErrorBoundary.tsx for why that distinction matters.
+// lazy() is called at module scope: React.lazy must not be constructed during
+// route render (doing so here left the route suspended on its loading
+// fallback indefinitely). A chunk rejection still surfaces through
+// RouteErrorBoundary; retry remounts the route and re-attempts the import.
 const loadSend = () => import('@/pages/Send');
 const loadReceive = () => import('@/pages/Receive');
 const loadPrivacy = () => import('@/pages/Privacy');
@@ -43,6 +44,20 @@ const loadNamesAuctions = () => import('@/pages/NamesAuctions');
 const loadActivity = () => import('@/pages/Activity');
 const loadPortfolio = () => import('@/pages/Portfolio');
 const loadDebug = () => import('@/pages/Debug');
+
+const SendPage = lazy(loadSend);
+const ReceivePage = lazy(loadReceive);
+const PrivacyPage = lazy(loadPrivacy);
+const VaultPage = lazy(loadVault);
+const NotificationsPage = lazy(loadNotifications);
+const SchedulePage = lazy(loadSchedule);
+const StellarSplitPage = lazy(loadStellarSplit);
+const NamesPage = lazy(loadNames);
+const NameProfilePage = lazy(loadNameProfile);
+const NamesAuctionsPage = lazy(loadNamesAuctions);
+const ActivityPage = lazy(loadActivity);
+const PortfolioPage = lazy(loadPortfolio);
+const DebugPage = lazy(loadDebug);
 
 function SessionLock({ onUnlock }: { onUnlock: () => void }) {
   const [passphrase, setPassphrase] = useState('');
@@ -222,21 +237,21 @@ export function App() {
         <RouteErrorBoundary>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
-              <Route path="/send" element={<LazyPage loader={loadSend} />} />
-              <Route path="/receive" element={<LazyPage loader={loadReceive} />} />
-              <Route path="/privacy" element={<LazyPage loader={loadPrivacy} />} />
-              <Route path="/vault" element={<LazyPage loader={loadVault} />} />
-              <Route path="/notifications" element={<LazyPage loader={loadNotifications} />} />
-              <Route path="/schedule" element={<LazyPage loader={loadSchedule} />} />
-              <Route path="/stellar/split" element={<LazyPage loader={loadStellarSplit} />} />
-              <Route path="/pay" element={<LazyPage loader={loadSend} />} />
-              <Route path="/names" element={<LazyPage loader={loadNames} />} />
-              <Route path="/n/:name" element={<LazyPage loader={loadNameProfile} />} />
-              <Route path="/names/auctions" element={<LazyPage loader={loadNamesAuctions} />} />
-              <Route path="/activity" element={<LazyPage loader={loadActivity} />} />
-              <Route path="/history" element={<LazyPage loader={loadActivity} />} />
-              <Route path="/portfolio" element={<LazyPage loader={loadPortfolio} />} />
-              <Route path="/debug" element={<LazyPage loader={loadDebug} />} />
+              <Route path="/send" element={<SendPage />} />
+              <Route path="/receive" element={<ReceivePage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/vault" element={<VaultPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/schedule" element={<SchedulePage />} />
+              <Route path="/stellar/split" element={<StellarSplitPage />} />
+              <Route path="/pay" element={<SendPage />} />
+              <Route path="/names" element={<NamesPage />} />
+              <Route path="/n/:name" element={<NameProfilePage />} />
+              <Route path="/names/auctions" element={<NamesAuctionsPage />} />
+              <Route path="/activity" element={<ActivityPage />} />
+              <Route path="/history" element={<ActivityPage />} />
+              <Route path="/portfolio" element={<PortfolioPage />} />
+              <Route path="/debug" element={<DebugPage />} />
               <Route path="*" element={<Navigate to="/send" replace />} />
             </Routes>
           </Suspense>

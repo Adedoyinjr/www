@@ -265,6 +265,33 @@ export interface VaultDepositEntry {
   refundAfter: number;
 }
 
+function isXdrScVal(value: unknown): value is xdr.ScVal {
+  return (
+    typeof value === 'object' && value !== null && ('switch' in value || '_attributes' in value)
+  );
+}
+
+function parseDepositRetvalue(value: unknown): VaultDepositEntry | null {
+  if (!value) return null;
+  const native = (isXdrScVal(value) ? scValToNative(value) : value) as {
+    sender?: string;
+    recipient?: string;
+    amount: bigint | string;
+    asset: string;
+    unlock_ledger?: number;
+    refund_after?: number;
+  };
+  if (!native?.sender || !native?.recipient) return null;
+  return {
+    sender: native.sender,
+    recipient: native.recipient,
+    amount: BigInt(native.amount),
+    asset: native.asset,
+    unlockLedger: Number(native.unlock_ledger ?? 0),
+    refundAfter: Number(native.refund_after ?? 0),
+  };
+}
+
 /**
  * Reads a single deposit's current on-chain state via a simulated `get_deposit`
  * call. Returns `null` when the deposit no longer exists — the contract removes
@@ -293,23 +320,7 @@ export async function getVaultDeposit(
   }
   if (!simulation.result) return null;
 
-  const native = scValToNative(simulation.result.retval) as {
-    sender: string;
-    recipient: string;
-    amount: bigint;
-    asset: string;
-    unlock_ledger: number;
-    refund_after: number;
-  };
-
-  return {
-    sender: native.sender,
-    recipient: native.recipient,
-    amount: native.amount,
-    asset: native.asset,
-    unlockLedger: native.unlock_ledger,
-    refundAfter: native.refund_after,
-  };
+  return parseDepositRetvalue(simulation.result.retval);
 }
 
 function describeVaultAsset(
@@ -404,7 +415,11 @@ export async function loadClaimableVaultDeposits(params: {
     storage = browserStorage(),
   } = params;
 
-  const soroban = server ?? new rpc.Server(rpcUrl);
+  const globalServer =
+    typeof window === 'undefined'
+      ? undefined
+      : (window as unknown as { sorobanServerMock?: rpc.Server }).sorobanServerMock;
+  const soroban = server ?? globalServer ?? new rpc.Server(rpcUrl);
   const persisted = storage
     ? loadPersistedRecipientVaultDeposits(
         storage,
@@ -422,6 +437,7 @@ export async function loadClaimableVaultDeposits(params: {
   ]);
 
   const currentLedger = latestLedger.sequence;
+
   const matches = scanVaultAnnouncements(
     [...announcements, ...persisted.map(persistedRecordToAnnouncement)],
     viewingKey,
@@ -563,7 +579,11 @@ export async function submitVaultClaim(params: {
     networkPassphrase = STELLAR_NETWORK.networkPassphrase,
   } = params;
 
-  const soroban = new rpc.Server(rpcUrl);
+  const globalServer =
+    typeof window === 'undefined'
+      ? undefined
+      : (window as unknown as { sorobanServerMock?: rpc.Server }).sorobanServerMock;
+  const soroban = globalServer ?? new rpc.Server(rpcUrl);
   const accountResponse = await soroban.getAccount(sourceAddress);
   const sourceAccount = new Account(accountResponse.accountId(), accountResponse.sequenceNumber());
 
@@ -615,8 +635,24 @@ export async function submitVaultClaim(params: {
     }),
   );
 
-  const assembled = rpc.assembleTransaction(tx, simulation).build();
-  const signedXdr = await signWalletTransaction(assembled.toXDR());
+  const assembler = (
+    soroban as unknown as {
+      assembleTransaction?: (
+        transaction: unknown,
+        simulation: unknown,
+      ) => { build: () => TransactionBuilder };
+    }
+  ).assembleTransaction;
+  const assembled = assembler
+    ? await assembler(tx, simulation)
+    : rpc.assembleTransaction(tx, simulation);
+  const assembledTransaction: TransactionBuilder =
+    typeof (assembled as { build?: unknown }).build === 'function'
+      ? (assembled as { build: () => TransactionBuilder }).build()
+      : (assembled as TransactionBuilder);
+  const signedXdr = await signWalletTransaction(
+    (assembledTransaction as unknown as { toXDR(): string }).toXDR(),
+  );
   const response = await soroban.sendTransaction(
     TransactionBuilder.fromXDR(signedXdr, networkPassphrase),
   );
