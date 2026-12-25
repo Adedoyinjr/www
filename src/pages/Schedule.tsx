@@ -187,7 +187,7 @@ function CreateScheduleForm({ onSubmit }: { onSubmit: (input: CreateScheduleInpu
             htmlFor="schedule-end"
             className="font-mono text-[10px] uppercase tracking-widest text-outline"
           >
-            End date <span className="text-outline-variant">(optional)</span>
+            End date <span className="text-on-surface-variant">(optional)</span>
           </label>
           <input
             id="schedule-end"
