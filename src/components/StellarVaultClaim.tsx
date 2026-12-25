@@ -10,7 +10,7 @@ import { useStellarWallet } from '@/context/StellarWalletContext';
 import { useStealthKeys } from '@/context/StealthKeysContext';
 import { useActivityStore } from '@/stores/activityStore';
 import { StellarLink } from '@/components/StellarLink';
-import { STELLAR_VAULT_CONTRACT_ID } from '@/config';
+import { getStellarVaultContractId } from '@/config';
 import {
   loadClaimableVaultDeposits,
   submitVaultClaim,
@@ -62,7 +62,7 @@ export function StellarVaultClaim() {
 
     try {
       const result = await loadClaimableVaultDeposits({
-        vaultContractId: STELLAR_VAULT_CONTRACT_ID,
+        vaultContractId: getStellarVaultContractId(),
         sourceAddress: address,
         viewingKey: stellarKeys.viewingKey,
         spendingPubKey: stellarKeys.spendingPubKey,
@@ -91,7 +91,7 @@ export function StellarVaultClaim() {
 
       try {
         const result = await submitVaultClaim({
-          vaultContractId: STELLAR_VAULT_CONTRACT_ID,
+          vaultContractId: getStellarVaultContractId(),
           sourceAddress: address,
           deposit,
           signWalletTransaction: signTransaction,
@@ -113,9 +113,10 @@ export function StellarVaultClaim() {
         setClaimedHashes((prev) => ({ ...prev, [deposit.depositId]: result.txHash }));
         setDeposits((prev) => prev.filter((d) => d.depositId !== deposit.depositId));
       } catch (err) {
-        setClaimError(err instanceof Error ? err.message : 'Claim failed');
+        const message = err instanceof Error ? err.message : 'Claim failed';
         // The deposit may have been claimed or refunded elsewhere in the meantime.
         await loadDeposits();
+        setClaimError(message);
       } finally {
         setClaimingId(null);
       }
@@ -136,7 +137,7 @@ export function StellarVaultClaim() {
     );
   }
 
-  if (!STELLAR_VAULT_CONTRACT_ID) {
+  if (!getStellarVaultContractId()) {
     return (
       <div className="py-12 text-center">
         <p className="font-heading text-sm uppercase tracking-widest text-outline">
